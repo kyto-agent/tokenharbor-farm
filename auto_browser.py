@@ -116,9 +116,16 @@ def one(email=None):
         email = box["email"]
         log("mailbox", email)
     pw = "KytoHarbor!" + F.rand(8) + "9x"
+    t0 = time.time()
     # psiphon exit: retry until farm signup succeeds
     port = random.randint(22000, 27000)
-    for attempt in range(8):
+    for attempt in range(45):
+        if box is not None and time.time() - t0 > 360:
+            box = tor_box()
+            if not box:
+                log("no fresh tnet mailbox"); return False
+            email = box["email"]; t0 = time.time()
+            log("refreshed mailbox", email)
         p, proxy, ip, region = F.start_psiphon(9100 + random.randint(0, 9999), port)
         port = port + 10 if port < 27500 else 22000
         try:
