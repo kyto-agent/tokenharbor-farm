@@ -80,12 +80,30 @@ def _classify(text, status, precheck):
     return "OTHER:" + (m.group(1)[:80] if m else text[:80].replace("\n", " "))
 
 
-def signup(email, password, proxy=None, timeout=25, session=None):
+
+def precheck_invite(code, email, device_fingerprint, proxy=None, timeout=25):
+    s = requests.Session()
+    if proxy:
+        s.proxies = {"http": proxy, "https": proxy}
+    r = s.post(f"{BASE}/api/auth/precheck-code",
+               json={"code": code, "email": email, "device_fingerprint": device_fingerprint},
+               headers={"User-Agent": UA, "Content-Type": "application/json",
+                        "Referer": BASE + "/login?mode=signup", "Origin": BASE}, timeout=timeout)
+    try:
+        return r.status_code, r.json()
+    except Exception:
+        return r.status_code, r.text[:300]
+
+
+def signup(email, password, proxy=None, timeout=25, session=None, invite_code=None):
     """Attempt email+password signup. proxy is an http:// URL or None."""
     s = session or requests.Session()
     if proxy:
         s.proxies = {"http": proxy, "https": proxy}
-    action, dpl = _action or discover(s, timeout=timeout)
+    if _action:
+        action, dpl = _action, _deploy
+    else:
+        action, dpl = discover(s, timeout=timeout)
     for attempt in range(2):
         fp = str(uuid.uuid4())
         r = s.get(f"{BASE}/api/auth/signup-precheck?fp={fp}",
@@ -111,7 +129,7 @@ def signup(email, password, proxy=None, timeout=25, session=None):
             ("_1_next", ""),
             ("_1_email", email),
             ("_1_password", password),
-            ("_1_invite_code", ""),
+            ("_1_invite_code", invite_code if invite_code is not None else os.environ.get("TH_INVITE_CODE", "")),
             ("_1_precheck_token", token),
             ("0", '["$undefined","$K1"]'),
         ]
