@@ -120,7 +120,7 @@ def one(email=None):
     # psiphon exit: retry until farm signup succeeds
     port = random.randint(22000, 27000)
     for attempt in range(45):
-        if box is not None and time.time() - t0 > 360:
+        if box is not None and time.time() - t0 > 150:
             box = tor_box()
             if not box:
                 log("no fresh tnet mailbox"); return False
