@@ -32,7 +32,7 @@ const page = await ctx.newPage();
 const bodyText = async () => (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ');
 
 async function passAgeGate() {
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 10; i++) {
     await page.waitForTimeout(1200);
     const t = await bodyText();
     if (/18 years old/i.test(t)) {
@@ -50,8 +50,8 @@ async function passAgeGate() {
 async function login() {
   await page.goto('https://tokenharbor.ai/login', { waitUntil: 'domcontentloaded', timeout: 45000 });
   await passAgeGate();
-  await page.locator('input[type=email]:visible').first().fill(EMAIL, { timeout: 12000 });
-  await page.locator('input[type=password]:visible').first().fill(PASS, { timeout: 12000 });
+  await page.locator('input[type=email]:visible').first().fill(EMAIL, { timeout: 7000 });
+  await page.locator('input[type=password]:visible').first().fill(PASS, { timeout: 7000 });
   await page.waitForTimeout(600);
   await page.locator('form button[type=submit]').first().click({ timeout: 12000 }).catch(async () => {
     await page.keyboard.press('Enter').catch(() => {});
@@ -75,8 +75,8 @@ try {
   if (!process.env.SKIP_SIGNUP) {
     await page.goto('https://tokenharbor.ai/login?mode=signup', { waitUntil: 'domcontentloaded', timeout: 45000 });
     await passAgeGate();
-    await page.locator('input[type=email]:visible').first().fill(EMAIL, { timeout: 12000 });
-    await page.locator('input[type=password]:visible').first().fill(PASS, { timeout: 12000 });
+    await page.locator('input[type=email]:visible').first().fill(EMAIL, { timeout: 7000 });
+    await page.locator('input[type=password]:visible').first().fill(PASS, { timeout: 7000 });
     await page.waitForTimeout(800);
     await page.locator('button:visible', { hasText: /^Create account$/i }).first().click({ timeout: 12000 });
     await page.waitForTimeout(10000);

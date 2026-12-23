@@ -44,6 +44,7 @@ import requests
 DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, DIR)
 import tempmail_plus
+import tnet
 
 POOL = os.environ.get("POOL", os.path.join(DIR, "pool.json"))
 ACCOUNTS_FILE = os.environ.get("ACCOUNTS_FILE", os.path.join(DIR, "accounts.json"))
@@ -55,6 +56,8 @@ DPL = "dpl_HF2j3zQxGy6EuDdqTQt47o8tskuK"
 TREE = '[["",{"children":["login",{"children":["__PAGE__",{},null,null,0]},null,null,0]},null,null,20]]'
 FREE_MODEL = os.environ.get("FREE_MODEL", "deepseek-v4.1-flash:free")
 TEMP_DOMAIN = os.environ.get("TEMP_DOMAIN", "fextemp.com")
+MAILER = os.environ.get("MAILER", "tnet")
+TNET_GAP = float(os.environ.get("TNET_GAP", "2.5"))
 
 PSIPHON_BIN = os.environ.get("PSIPHON_BIN", "/home/user/psiphon/psiphon-tunnel-core")
 PSIPHON_CFG = os.environ.get("PSIPHON_CFG", "/home/user/psiphon/sample.json")
@@ -73,6 +76,9 @@ _flagged = 0
 _accepted = 0
 _started = time.time()
 _q = queue.Queue()
+_tnet_lock = threading.Lock()
+_bad_domains = {}
+_domain_flags = {}
 
 # Exact text the Token Harbor consent modal renders (v2 consent copy).
 C_MUST_KEEP = ("Token Harbor may keep the requests and responses you send through free models and use "
@@ -102,6 +108,29 @@ def log(*a):
 def rand(n=10):
     return "".join(random.choices(string.ascii_lowercase + string.digits, k=n))
 
+
+
+def fresh_box(wid):
+    """Create a temporary-mail.net mailbox, skipping domains that recently got flagged."""
+    with _tnet_lock:
+        time.sleep(TNET_GAP)
+        for i in range(5):
+            box = tnet.new_mailbox(["4"])
+            dom = box["email"].split("@")[-1].lower()
+            if _bad_domains.get(dom, 0) < time.time():
+                return box
+            log(f"w{wid}", "skip flagged tnet domain", dom)
+            time.sleep(TNET_GAP)
+        return box
+
+
+def note_domain_flag(email):
+    dom = email.split("@")[-1].lower()
+    with _lock:
+        if dom not in ("agentmail.to",):
+            _domain_flags[dom] = _domain_flags.get(dom, 0) + 1
+            if _domain_flags[dom] >= 2:
+                _bad_domains[dom] = time.time() + 3600
 
 def consent_text(labels):
     lst = labels[0] if len(labels) == 1 else ", ".join(labels[:-1]) + ", " + labels[-1]
@@ -299,14 +328,23 @@ def complete_account(acct):
     ok, info = allowance_ok(s)
     if not ok:
         log("DROP flagged pre-verify", email, info)
+        note_domain_flag(email)
         with _lock:
             _flagged += 1
         return False
+    if acct.get("mail"):
+        box = {"email": acct["mail"]["email"], "code": acct["mail"]["code"], "session": tnet._session()}
+        for k, v in (acct["mail"].get("cookies") or {}).items():
+            box["session"].cookies.set(k, v, domain="temporary-mail.net", path="/")
+        acct["_box"] = box
     r = s.post(BASE + "/api/me/send-verification-email", timeout=20)
     if not r.ok:
         log("send-verification failed", email, r.status_code, r.text[:120])
         return False
-    link = tempmail_plus.wait_verify_link(email, timeout=VERIFY_TIMEOUT, interval=3)
+    if acct.get("_box"):
+        link = tnet.wait_verify_link(acct["_box"], timeout=VERIFY_TIMEOUT, interval=6)
+    else:
+        link = tempmail_plus.wait_verify_link(email, timeout=VERIFY_TIMEOUT, interval=3)
     if not link:
         log("no verify mail", email)
         return False
@@ -317,6 +355,7 @@ def complete_account(acct):
     ok, ft = allowance_ok(s)
     if not ok:
         log("DROP flagged post-verify", email, ft)
+        note_domain_flag(email)
         with _lock:
             _flagged += 1
         return False
@@ -387,6 +426,7 @@ def completer(wid):
 
 def signup_worker(wid):
     port = BASE_PORT + wid * 10
+    box = None
     while True:
         with _lock:
             if COUNT and _done >= COUNT:
@@ -408,11 +448,24 @@ def signup_worker(wid):
                 with _lock:
                     if COUNT and _done >= COUNT:
                         return
-                email = tempmail_plus.new_address(TEMP_DOMAIN)
+                if box is None:
+                    try:
+                        box = fresh_box(wid)
+                    except Exception as e:
+                        log(f"w{wid}", "tnet mailbox err", repr(e)[:140])
+                        break
+                email = box["email"]
                 acct = signup(proxy, email, "KytoHarbor!" + rand(8) + "9x")
                 log(f"w{wid}", region, ip, acct["verdict"], email, (acct.get("text") or "")[:100].replace("\n", " "))
                 if acct["verdict"] != "ACCEPTED":
+                    if acct["verdict"] in ("CAP", "CAPTCHA", "HUMAN_CHECK", "RATE_LIMIT", "STALE") or acct["verdict"].startswith("PRECHECK_"):
+                        # exit-side rejection; the address was not consumed, keep the mailbox
+                        break
+                    box = None  # address/domain rejected: rotate mailbox
                     break
+                acct["mail"] = {"email": box["email"], "code": box["code"],
+                                "cookies": box["session"].cookies.get_dict()}
+                box = None
                 per_exit += 1
                 with _lock:
                     global _accepted

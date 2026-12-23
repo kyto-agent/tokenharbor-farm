@@ -24,9 +24,45 @@
    "key": "thk_live_2FHes_wGZYWnC5LcM3n3e-E3NcgIRJBd6ZO9gdTT03aHzubbxRcYXVpUDtwxvhEE",
    "created": "2026-12-23T10:33:54.000Z",
    "verified": true,
+   "live": false,
+   "note": "free_unavailable (was live 10:33, flipped by ~11:50)"
+  },
+  {
+   "email": "kyto-farm-04@agentmail.to",
+   "pass": "KytoHarbor!47y3s7mj9x",
+   "key": "thk_live_eWsY2Ti8nIj9rI3v2hEcsecyC1peJI9RvVZ49tV6tp3s9NurSJauT0vWAwqqXYM3",
+   "created": "2026-12-23T11:50:58.000Z",
+   "verified": true,
+   "live": null,
+   "note": "free_unavailable"
+  },
+  {
+   "email": "kyto-farm-05@agentmail.to",
+   "pass": "KytoHarbor!y0wvyhuv9x",
+   "key": "thk_live_7X0A453JIx-5rNlz1wYYWaQYrayBH60Ra1AiUe3D4LXANH-dAms84Nyb3Vn67sws",
+   "created": "2026-12-23T11:53:58.000Z",
+   "verified": true,
+   "live": null,
+   "note": "free_unavailable via-exit"
+  },
+  {
+   "email": "kyto-farm-06@agentmail.to",
+   "pass": "KytoHarbor!browser9x",
+   "key": "thk_live_cWryEesyt1CHfJ5lLk4JGqnDwAkBRA2DzPfE6LCBg07n4eCHCLRba9d0TQi0z4Bq",
+   "created": "2026-12-23T11:56:36.000Z",
+   "verified": true,
    "live": true,
-   "note": ""
+   "note": "browser flow via psiphon"
+  },
+  {
+   "email": "eticgam99@pdf-cutter.com",
+   "pass": "KytoHarbor!7p1uy3g39x",
+   "key": "thk_live_tsfDFK_WWKE3VW1gfQZSCV_MFpGkY4zqVLEIBE13miQT1Cz3yd4PkDbl-9YP1ohH",
+   "created": "2026-12-23T12:04:10.000Z",
+   "verified": true,
+   "live": true,
+   "note": "browser flow via 146.59.110.22"
   }
  ],
- "updated": "2026-12-23T11:16:58Z"
+ "updated": "2026-12-23T12:07:55Z"
 }
