@@ -1,0 +1,13 @@
+{
+  "name": "tokenharbor-farm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Token Harbor account farm + keyless round-robin pool proxy",
+  "scripts": {
+    "farm": "node farm.mjs"
+  },
+  "dependencies": {
+    "cloakbrowser": "^0.6.5"
+  }
+}

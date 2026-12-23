@@ -1,0 +1,12 @@
+pool.json
+loop.log
+*.log
+*.pid
+__pycache__/
+node_modules
+.env
+keys.json
+proxies.txt
+working.txt
+shots/
+state/
